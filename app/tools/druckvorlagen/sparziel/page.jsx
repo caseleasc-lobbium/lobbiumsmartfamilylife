@@ -42,7 +42,10 @@ export default async function Page() {
     <div className="flex flex-col items-center w-full">
       <PrintSheet title={s.title} subtitle={s.subtitle} sheetTitle={s.sheetTitle} sheetIntro={s.sheetIntro}>
         <div className="space-y-3 text-sm text-gray-700 mb-6">
-          <p><strong>{s.l1}</strong> _______________________________________________</p>
+          <p className="flex flex-wrap items-baseline gap-x-2">
+            <strong>{s.l1}</strong>
+            <span aria-hidden="true" className="inline-block w-64 max-w-full border-b border-current" />
+          </p>
           <p><strong>{s.l2a}</strong> __________ €&nbsp;&nbsp;&nbsp;<strong>{s.l2b}</strong> __________</p>
           <p><strong>{s.l3}</strong> __________ €</p>
         </div>

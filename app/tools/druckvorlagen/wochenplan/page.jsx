@@ -52,8 +52,8 @@ export default async function Page() {
         <div className="grid grid-cols-2 gap-x-8 gap-y-3 text-sm">
           {Array.from({ length: 16 }).map((_, i) => (
             <div key={i} className="flex items-center gap-2 border-b border-gray-200 pb-1">
-              <span className="inline-block w-4 h-4 border border-gray-300 rounded-sm" />
-              <span className="text-gray-300">________________________</span>
+              <span className="inline-block w-4 h-4 shrink-0 border border-gray-300 rounded-sm" />
+              <span aria-hidden="true" className="min-w-0 overflow-hidden text-gray-300">________________________</span>
             </div>
           ))}
         </div>
