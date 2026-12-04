@@ -4,6 +4,7 @@ import { NextResponse } from "next/server";
 import { getSupabase } from "@/lib/supabase";
 import { validateAdminAuth } from "@/lib/security";
 import { sovrnWrap, sovrnEnabled } from "@/lib/sovrn";
+import { isAffiliatePaused } from "@/lib/affiliate-pauses";
 
 const supabase = getSupabase();
 
@@ -19,12 +20,20 @@ export async function GET(req, { params }) {
       return NextResponse.json({ error: "Ungültige Partner-ID" }, { status: 400 });
     }
 
+    const unavailable = () => NextResponse.json(
+      { error: "Dieses Partnerangebot ist derzeit nicht verfügbar." },
+      { status: 404, headers: { "Cache-Control": "no-store" } }
+    );
+    if (isAffiliatePaused({ id })) return unavailable();
+
     // Partner-Link holen (tracking_url = Admitad-Provisionslink, falls freigeschaltet)
     const { data, error } = await supabase
       .from("affiliates")
       .select("*")
       .eq("id", id)
       .single();
+
+    if (data && (data.is_active === false || isAffiliatePaused(data))) return unavailable();
 
     if (error || !(data?.tracking_url || data?.affiliate_url)) {
       return NextResponse.json(

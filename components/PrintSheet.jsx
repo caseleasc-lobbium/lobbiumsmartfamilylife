@@ -9,8 +9,8 @@ const UI = {
 };
 
 // Rahmen für eine Druckvorlage: Intro (nicht gedruckt) + weißes Blatt (.print-sheet)
-export default function PrintSheet({ title, subtitle, sheetTitle, sheetIntro, children }) {
-  const loc = cookies().get("lobbium_locale")?.value;
+export default async function PrintSheet({ title, subtitle, sheetTitle, sheetIntro, children }) {
+  const loc = (await cookies()).get("lobbium_locale")?.value;
   const ui = UI[["de", "en", "fr"].includes(loc) ? loc : "de"];
 
   return (

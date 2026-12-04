@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getSupabase } from "@/lib/supabase";
-import { validateAdminAuth } from "@/lib/security";
+import { PRIVATE_API_HEADERS, validateAdminAuth } from "@/lib/security";
+import { isAffiliatePaused } from "@/lib/affiliate-pauses";
 import { affiliateSchema, parseBody } from "@/lib/validation";
 
 // Supabase Client
@@ -23,6 +24,10 @@ export async function GET(request) {
     const { searchParams } = new URL(request.url);
     const category = searchParams.get("category");
     const limit = parseInt(searchParams.get("limit") || "0", 10);
+    const includeInactive = searchParams.get("includeInactive") === "true";
+    if (includeInactive && !validateAdminAuth(request.cookies)) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401, headers: PRIVATE_API_HEADERS });
+    }
 
     // Kategorie normalisieren (trimmt u. a. \n aus fehlerhaften DB-Slugs)
     const normalize = (v) => (v || "").trim().toLowerCase();
@@ -39,7 +44,9 @@ export async function GET(request) {
       return NextResponse.json({ error: "DB Fehler" }, { status: 500 });
     }
 
-    let affiliates = data || [];
+    let affiliates = (data || []).filter(
+      (partner) => includeInactive || (partner.is_active !== false && !isAffiliatePaused(partner))
+    );
 
     // Kategorie-Filter (normalisierter Vergleich)
     if (category && normalize(category) !== "all") {
@@ -56,7 +63,7 @@ export async function GET(request) {
     // CDN-Caching: Partnerdaten ändern sich selten (tägliche Rotation) →
     // 2 Min am Edge cachen, 5 Min stale-while-revalidate = deutlich schneller + weniger DB-Last.
     return NextResponse.json(affiliates, {
-      headers: {
+      headers: includeInactive ? PRIVATE_API_HEADERS : {
         "Cache-Control": "public, s-maxage=120, stale-while-revalidate=300",
       },
     });

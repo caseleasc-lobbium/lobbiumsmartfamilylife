@@ -20,7 +20,7 @@ export default function EditAffiliatePage() {
   // Klick-Redirect-Route ist und kein JSON liefert)
   const loadAffiliate = async () => {
     try {
-      const res = await fetch(`/api/affiliates?category=all`);
+      const res = await fetch("/api/affiliates?includeInactive=true", { cache: "no-store" });
       const list = await res.json();
       const data = Array.isArray(list)
         ? list.find((a) => String(a.id) === String(id))

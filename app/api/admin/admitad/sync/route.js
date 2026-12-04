@@ -7,6 +7,7 @@ import {
   listConnections,
 } from "@/lib/admitad";
 import { logError } from "@/lib/errorlog";
+import { isPausedAdmitadCampaign } from "@/lib/affiliate-pauses";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -29,28 +30,35 @@ async function runSync() {
   const connections = await listConnections(token, websiteId);
 
   // Vorhandene Partner mit Admitad-Zuordnung
-  const { data: existing } = await supabase
+  const { data: existing, error: existingError } = await supabase
     .from("affiliates")
     .select("id, title, admitad_id, affiliate_url, tracking_url")
     .not("admitad_id", "is", null);
+  if (existingError) throw existingError;
   const byAdmitad = new Map((existing || []).map((a) => [Number(a.admitad_id), a]));
 
   const activated = [];
   const removed = [];
   const pending = [];
+  const paused = [];
   const activeNotOnSite = [];
 
   for (const c of connections) {
+    if (isPausedAdmitadCampaign(c.id)) {
+      paused.push(c.name);
+      continue;
+    }
     const row = byAdmitad.get(Number(c.id));
     if (c.status === "active") {
       if (row) {
         // Admitad-Provisionslink in tracking_url ablegen (hat in der Route Vorrang
         // vor Sovrn). Ziel-URL (affiliate_url) bleibt als Fallback erhalten.
         if (c.gotolink && row.tracking_url !== c.gotolink) {
-          await supabase
+          const { error } = await supabase
             .from("affiliates")
             .update({ tracking_url: c.gotolink, is_active: true })
             .eq("id", row.id);
+          if (error) throw error;
           activated.push(c.name);
         }
       } else {
@@ -60,7 +68,8 @@ async function runSync() {
     } else if (c.status === "declined") {
       // Abgelehnt: als Partner entfernen (kein Partner = nicht anzeigen).
       if (row) {
-        await supabase.from("affiliates").delete().eq("id", row.id);
+        const { error } = await supabase.from("affiliates").delete().eq("id", row.id);
+        if (error) throw error;
         removed.push(c.name);
       }
     } else {
@@ -75,6 +84,7 @@ async function runSync() {
     activated,
     removed,
     pending,
+    paused,
     activeNotOnSite,
     ts: new Date().toISOString(),
   };

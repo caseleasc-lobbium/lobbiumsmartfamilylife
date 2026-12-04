@@ -31,25 +31,22 @@ export default function HomeClient() {
     return t("nav", map[key] || key);
   };
 
-  const loadPartners = async (cat) => {
-    setLoading(true);
-    try {
-      const res = await fetch(`/api/affiliates?category=${cat}&limit=40`);
-      const data = await res.json();
-      setPartners(Array.isArray(data) ? data : []);
-    } catch {
-      setPartners([]);
-    }
-    setLoading(false);
-  };
-
   useEffect(() => {
-    loadPartners(category);
+    const request = new AbortController();
+    setLoading(true);
+    fetch(`/api/affiliates?category=${category}&limit=40`, { signal: request.signal })
+      .then((response) => response.ok ? response.json() : [])
+      .then((data) => {
+        if (!request.signal.aborted) setPartners(Array.isArray(data) ? data : []);
+      })
+      .catch(() => {
+        if (!request.signal.aborted) setPartners([]);
+      })
+      .finally(() => {
+        if (!request.signal.aborted) setLoading(false);
+      });
+    return () => request.abort();
   }, [category]);
-
-  const handleClick = async (p) => {
-    window.open(`/api/affiliates/${p.id}`, "_blank");
-  };
 
   return (
     <div className="flex flex-col items-center w-full">
@@ -104,9 +101,11 @@ export default function HomeClient() {
 
         {!loading &&
           partners.map((p) => (
-            <button
+            <a
               key={p.id}
-              onClick={() => handleClick(p)}
+              href={`/api/affiliates/${p.id}`}
+              target="_blank"
+              rel="noopener noreferrer sponsored"
               className="p-6 bg-white rounded-3xl border border-gray-100 shadow hover:shadow-xl transition-all flex flex-col items-center text-center"
             >
               <img
@@ -136,7 +135,7 @@ export default function HomeClient() {
               <p className="text-gray-500 text-sm mt-2">
                 {p.description || "Empfehlungen für deinen Alltag und deine Familie."}
               </p>
-            </button>
+            </a>
           ))}
       </section>
     </div>

@@ -1,6 +1,7 @@
 import { cookies } from "next/headers";
 import SectionHero from "../../components/SectionHero";
 import { getSupabase } from "@/lib/supabase";
+import { isPausedAffiliateDeal } from "@/lib/affiliate-pauses";
 import { generateMetadata as buildMeta } from "../../lib/seo";
 
 export const dynamic = "force-dynamic";
@@ -37,7 +38,9 @@ export default async function DealsPage() {
     .select("*")
     .eq("published", true)
     .order("created_at", { ascending: false });
-  const deals = (data || []).filter((d) => !d.valid_until || d.valid_until >= today);
+  const deals = (data || []).filter((d) =>
+    !isPausedAffiliateDeal(d) && (!d.valid_until || d.valid_until >= today)
+  );
 
   return (
     <div className="flex flex-col items-center w-full">

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { isAffiliatePaused } from "@/lib/affiliate-pauses";
 
 export default function AdminAffiliatesPage() {
   const router = useRouter();
@@ -12,7 +13,7 @@ export default function AdminAffiliatesPage() {
   // 🔄 Daten laden aus Supabase API
   const loadData = async () => {
     try {
-      const res = await fetch("/api/affiliates");
+      const res = await fetch("/api/affiliates?includeInactive=true", { cache: "no-store" });
       const data = await res.json();
       setAffiliates(Array.isArray(data) ? data : []);
     } catch (err) {
@@ -61,6 +62,7 @@ export default function AdminAffiliatesPage() {
           `Scharfgeschaltet (Tracking-Link): ${d.activated?.join(", ") || "—"}`,
           `Entfernt (abgelehnt): ${d.removed?.join(", ") || "—"}`,
           `Pending (abwarten): ${d.pending?.join(", ") || "—"}`,
+          `Pausiert: ${d.paused?.join(", ") || "—"}`,
           `Aktiv, aber nicht auf Seite: ${(d.activeNotOnSite || []).map((x) => x.name).join(", ") || "—"}`,
         ];
         alert("✅ Admitad-Sync fertig\n\n" + lines.join("\n"));
@@ -140,14 +142,14 @@ export default function AdminAffiliatesPage() {
                 </td>
 
                 <td className="p-3">
-                  <a
+                  {isAffiliatePaused(a) || a.is_active === false ? "Pausiert" : <a
                     href={a.affiliate_url}
                     className="text-blue-600 underline"
                     target="_blank"
                     rel="noopener noreferrer"
                   >
                     öffnen
-                  </a>
+                  </a>}
                 </td>
 
                 <td className="p-3 flex gap-3">
